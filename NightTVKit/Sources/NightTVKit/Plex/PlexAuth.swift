@@ -95,14 +95,19 @@ public struct PlexAuth: Sendable {
         return try await client.get([PlexResource].self, from: url, token: userToken)
     }
 
-    /// Finds a reachable server for the Night TV user. Tries `lastWorkingURI` first, then
-    /// each server's connections in `ServerLocator` order.
-    public func findServer(userToken: String, lastWorkingURI: String?) async throws -> PlexServer {
+    /// Finds a reachable server for the Night TV user. A manual `overrideURL` (FR-6) is tried
+    /// first with the server's access token; otherwise `lastWorkingURI`, then each server's
+    /// connections in `ServerLocator` order.
+    public func findServer(userToken: String, lastWorkingURI: String?, overrideURL: URL? = nil) async throws -> PlexServer {
         let all = try await resources(userToken: userToken)
         let client = self.client
-        return try await ServerLocator.locate(in: all, lastWorkingURI: lastWorkingURI) { url, token in
+        let probe: ServerLocator.Probe = { url, token in
             await ServerLocator.probe(client: client, baseURL: url, token: token)
         }
+        if let overrideURL, let server = await ServerLocator.override(overrideURL, in: all, probe: probe) {
+            return server
+        }
+        return try await ServerLocator.locate(in: all, lastWorkingURI: lastWorkingURI, probe: probe)
     }
 }
 
@@ -149,6 +154,21 @@ public enum ServerLocator {
             }
         }
         throw PlexError.noServerFound
+    }
+
+    /// Uses a manually entered server URL with the first (owned first) server's access token,
+    /// when that URL is allowed and answers.
+    public static func override(_ url: URL, in resources: [PlexResource], probe: Probe) async -> PlexServer? {
+        guard PlexURL.isAllowedServerURL(url) else { return nil }
+        let servers = resources.filter { $0.isServer && $0.accessToken != nil }
+        let ordered = servers.filter(\.owned) + servers.filter { !$0.owned }
+        for server in ordered {
+            guard let token = server.accessToken else { continue }
+            if await probe(url, token) {
+                return PlexServer(name: server.name, baseURL: url, accessToken: token)
+            }
+        }
+        return nil
     }
 
     /// `GET {server}/identity` with a short timeout.
