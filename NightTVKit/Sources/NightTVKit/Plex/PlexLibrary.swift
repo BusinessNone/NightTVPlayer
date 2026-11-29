@@ -28,7 +28,7 @@ public struct PlexLibrary: Sendable {
     }
 
     public func shows(inSection key: String) async throws -> [PlexShow] {
-        try await items(PlexShow.self, "/library/sections/\(key)/all", [("type", "2")])
+        try await items(PlexShow.self, "/library/sections/\(PlexURL.segment(key))/all", [("type", "2")])
     }
 
     /// Every show in every TV library, alphabetical (FR-7).
@@ -41,12 +41,12 @@ public struct PlexLibrary: Sendable {
     }
 
     public func episodes(ofShow showKey: String) async throws -> [PlexEpisode] {
-        try await items(PlexEpisode.self, "/library/metadata/\(showKey)/allLeaves")
+        try await items(PlexEpisode.self, "/library/metadata/\(PlexURL.segment(showKey))/allLeaves")
     }
 
     /// The episode with its intro and credits markers.
     public func episodeWithMarkers(_ key: String) async throws -> PlexEpisode? {
-        try await items(PlexEpisode.self, "/library/metadata/\(key)", [("includeMarkers", "1")]).first
+        try await items(PlexEpisode.self, "/library/metadata/\(PlexURL.segment(key))", [("includeMarkers", "1")]).first
     }
 
     // MARK: Playback reporting
