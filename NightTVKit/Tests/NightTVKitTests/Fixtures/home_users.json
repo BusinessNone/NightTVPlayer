@@ -1,0 +1,4 @@
+{"id":555,"name":"Vollmer Home","guestUserID":1,"guestUserUUID":"guest-uuid","guestEnabled":false,"subscription":true,"users":[
+{"id":100,"uuid":"owner-uuid-0001","title":"Owner","username":"owner","email":"owner@example.com","thumb":"https://plex.tv/users/owner/avatar","hasPassword":true,"restricted":false,"admin":true,"guest":false,"protected":true},
+{"id":200,"uuid":"nighttv-uuid-0002","title":"Night TV","username":"","thumb":"https://plex.tv/users/nighttv/avatar","hasPassword":false,"restricted":true,"admin":false,"guest":false,"protected":false}
+]}

@@ -1,0 +1,7 @@
+{"MediaContainer":{"size":1,"Metadata":[
+{"ratingKey":"5102","key":"/library/metadata/5102","grandparentRatingKey":"1001","type":"episode","title":"Diversity Day","grandparentTitle":"The Office","parentIndex":1,"index":2,"duration":1320000,"Marker":[
+{"id":90,"type":"intro","startTimeOffset":15000,"endTimeOffset":45500},
+{"id":91,"type":"credits","startTimeOffset":600000,"endTimeOffset":615000,"final":false},
+{"id":92,"type":"credits","startTimeOffset":1290000,"endTimeOffset":1320000,"final":true}
+]}
+]}}
