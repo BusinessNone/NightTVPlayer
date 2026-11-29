@@ -139,6 +139,20 @@ struct ServerLocatorTests {
             try await ServerLocator.locate(in: [resource], lastWorkingURI: nil) { _, _ in false }
         }
     }
+
+    @Test func overrideUsesServerTokenWhenReachable() async {
+        let url = URL(string: "http://192.168.10.11:32400")!
+        let server = await ServerLocator.override(url, in: [resource]) { _, token in token == "SERVER-ACCESS-TOKEN-nighttv" }
+        #expect(server?.baseURL == url)
+        #expect(server?.accessToken == "SERVER-ACCESS-TOKEN-nighttv")
+    }
+
+    @Test func overrideRejectsPublicHTTPAndUnreachable() async {
+        let insecure = await ServerLocator.override(URL(string: "http://203.0.113.9:32400")!, in: [resource]) { _, _ in true }
+        #expect(insecure == nil)
+        let down = await ServerLocator.override(URL(string: "http://192.168.10.11:32400")!, in: [resource]) { _, _ in false }
+        #expect(down == nil)
+    }
 }
 
 @Suite("PlexLibrary")

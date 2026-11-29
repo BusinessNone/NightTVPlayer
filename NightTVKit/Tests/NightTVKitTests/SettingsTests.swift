@@ -44,6 +44,10 @@ struct SettingsTests {
         #expect(store.serverURLOverride == "http://192.168.10.11:32400")
         store.serverURLOverride = ""
         #expect(store.serverURLOverride == nil)
+        store.homeUserTitle = "Night TV"
+        #expect(store.homeUserTitle == "Night TV")
+        store.homeUserTitle = nil
+        #expect(store.homeUserTitle == nil)
         store.lastPlayedShowKey = "1001"
         store.lastPlayedShowKey = nil
         #expect(store.lastPlayedShowKey == nil)

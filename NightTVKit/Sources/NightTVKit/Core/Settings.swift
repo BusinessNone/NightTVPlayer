@@ -10,6 +10,7 @@ public final class SettingsStore {
         static let lastWorkingURI = "lastWorkingServerURI"
         static let lastShow = "lastPlayedShowKey"
         static let clientID = "plexClientIdentifier"
+        static let homeUserTitle = "plexHomeUserTitle"
     }
 
     /// Dim overlay: 0 to 80% in 10% steps, default 40% (FR-20).
@@ -80,6 +81,12 @@ public final class SettingsStore {
     public var lastPlayedShowKey: String? {
         get { defaults.string(forKey: Key.lastShow) }
         set { set(newValue, Key.lastShow) }
+    }
+
+    /// Display name of the selected Plex Home user, shown in Settings.
+    public var homeUserTitle: String? {
+        get { defaults.string(forKey: Key.homeUserTitle) }
+        set { set(newValue, Key.homeUserTitle) }
     }
 
     /// `X-Plex-Client-Identifier`, generated once.
