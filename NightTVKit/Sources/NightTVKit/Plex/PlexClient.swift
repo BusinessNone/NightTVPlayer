@@ -43,6 +43,8 @@ public enum PlexError: Error, Sendable, Equatable {
     case pinTimedOut
     case noServerFound
     case userSwitchRequiresPIN
+    case wrongPIN
+    case insecureServerURL
 }
 
 /// Sends a request and returns the body. Injectable so the client can be tested without a network.
@@ -53,7 +55,12 @@ public protocol HTTPTransport: Sendable {
 public struct URLSessionTransport: HTTPTransport {
     private let session: URLSession
 
-    public init(session: URLSession = .shared) {
+    /// Ephemeral (no disk cache of token-bearing responses) and never follows a redirect to another host.
+    public static func makeSession() -> URLSession {
+        URLSession(configuration: .ephemeral, delegate: SameHostRedirects(), delegateQueue: nil)
+    }
+
+    public init(session: URLSession = URLSessionTransport.makeSession()) {
         self.session = session
     }
 
@@ -61,6 +68,16 @@ public struct URLSessionTransport: HTTPTransport {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw PlexError.invalidResponse }
         return (data, http)
+    }
+}
+
+private final class SameHostRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        let same = request.url?.host == task.originalRequest?.url?.host
+        completionHandler(same ? request : nil)
     }
 }
 
@@ -126,6 +143,24 @@ enum PlexURL {
         value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? value
     }
 
+    /// Encodes one path segment so values from the server cannot add `/`, `..`, `?` or `#`.
+    static func segment(_ value: String) -> String { encode(value) }
+
+    /// https is always allowed; plain http only to loopback, `.local` and private-range hosts.
+    static func isAllowedServerURL(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased() else { return false }
+        if scheme == "https" { return true }
+        guard scheme == "http" else { return false }
+        if host == "localhost" || host.hasSuffix(".local") { return true }
+        let parts = host.split(separator: ".").compactMap { Int($0) }
+        guard parts.count == 4, parts.allSatisfy({ (0...255).contains($0) }) else { return false }
+        switch (parts[0], parts[1]) {
+        case (10, _), (127, _), (192, 168), (169, 254): return true
+        case (172, 16...31): return true
+        default: return false
+        }
+    }
+
     /// Joins `base` and `path` and appends strictly encoded query parameters.
     static func make(_ base: URL, path: String, query: [(String, String)] = []) -> URL {
         var string = base.absoluteString
@@ -134,7 +169,7 @@ enum PlexURL {
         if !query.isEmpty {
             string += "?" + query.map { "\(encode($0.0))=\(encode($0.1))" }.joined(separator: "&")
         }
-        // Inputs are a valid base URL plus percent-encoded components, so this cannot fail.
-        return URL(string: string)!
+        // Components are percent-encoded by callers; fall back to the base rather than crash.
+        return URL(string: string) ?? base
     }
 }

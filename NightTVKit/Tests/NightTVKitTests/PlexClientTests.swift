@@ -88,6 +88,13 @@ struct PlexAuthTests {
         }
     }
 
+    @Test func wrongPINIsDistinctFromMissingPIN() async {
+        let auth = PlexAuth(client: PlexClient(info: testInfo, transport: MockTransport { _ in (401, Data()) }))
+        await #expect(throws: PlexError.wrongPIN) {
+            try await auth.switchUser(uuid: "u", pin: "0000", accountToken: "ACCOUNT")
+        }
+    }
+
     @Test func findServerPrefersLAN() async throws {
         let transport = MockTransport { request in
             if request.url?.path == "/api/v2/resources" {
@@ -224,5 +231,20 @@ struct PlexLibraryTests {
     @Test func baseURLWithTrailingSlash() {
         let url = PlexURL.make(URL(string: "http://h:32400/")!, path: "/identity")
         #expect(url.absoluteString == "http://h:32400/identity")
+    }
+}
+
+@Suite("PlexURL safety")
+struct PlexURLSafetyTests {
+    @Test func segmentCannotEscapeItsPath() {
+        let url = PlexURL.make(URL(string: "http://h:32400")!, path: "/library/metadata/\(PlexURL.segment("../x?y#z a"))/allLeaves")
+        #expect(url.absoluteString == "http://h:32400/library/metadata/..%2Fx%3Fy%23z%20a/allLeaves")
+    }
+
+    @Test func plainHTTPOnlyOnPrivateHosts() {
+        #expect(PlexURL.isAllowedServerURL(URL(string: "http://192.168.1.5:32400")!))
+        #expect(PlexURL.isAllowedServerURL(URL(string: "https://203-0-113-9.abc.plex.direct:32400")!))
+        #expect(!PlexURL.isAllowedServerURL(URL(string: "http://203.0.113.9:32400")!))
+        #expect(!PlexURL.isAllowedServerURL(URL(string: "ftp://192.168.1.5")!))
     }
 }

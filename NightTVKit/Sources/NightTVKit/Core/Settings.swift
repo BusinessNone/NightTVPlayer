@@ -62,7 +62,12 @@ public final class SettingsStore {
 
     public var serverURLOverride: String? {
         get { defaults.string(forKey: Key.serverOverride) }
-        set { set(newValue, Key.serverOverride) }
+        set {
+            // Tokens are sent to this URL, so reject anything but https or private-network http.
+            if let newValue, !newValue.isEmpty,
+               !(URL(string: newValue).map(PlexURL.isAllowedServerURL) ?? false) { return }
+            set(newValue, Key.serverOverride)
+        }
     }
 
     public var lastWorkingServerURI: String? {

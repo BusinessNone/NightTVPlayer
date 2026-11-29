@@ -47,8 +47,18 @@ public struct PlexAuth: Sendable {
                                     timeout: Duration = .seconds(600)) async throws -> String {
         var waited = Duration.zero
         while waited < timeout {
-            if let token = try await checkPIN(id: pinID).authToken, !token.isEmpty {
-                return token
+            do {
+                if let token = try await checkPIN(id: pinID).authToken, !token.isEmpty {
+                    return token
+                }
+            } catch PlexError.unauthorized {
+                throw PlexError.unauthorized
+            } catch PlexError.decoding(let message) {
+                throw PlexError.decoding(message)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // Transient network or 5xx failure: keep polling until the timeout.
             }
             try await sleep(interval)
             waited += interval
@@ -68,12 +78,12 @@ public struct PlexAuth: Sendable {
     public func switchUser(uuid: String, pin: String?, accountToken: String) async throws -> String {
         var query: [(String, String)] = []
         if let pin, !pin.isEmpty { query.append(("pin", pin)) }
-        let url = PlexURL.make(Self.plexTV, path: "/api/v2/home/users/\(uuid)/switch", query: query)
+        let url = PlexURL.make(Self.plexTV, path: "/api/v2/home/users/\(PlexURL.segment(uuid))/switch", query: query)
         do {
             return try await client.get(PlexSwitchUserResponse.self, from: url, method: "POST",
                                         token: accountToken).authToken
-        } catch PlexError.unauthorized where pin == nil {
-            throw PlexError.userSwitchRequiresPIN
+        } catch PlexError.unauthorized {
+            throw (pin?.isEmpty ?? true) ? PlexError.userSwitchRequiresPIN : PlexError.wrongPIN
         }
     }
 
@@ -114,17 +124,28 @@ public enum ServerLocator {
     }
 
     public static func locate(in resources: [PlexResource], lastWorkingURI: String?,
-                              probe: Probe) async throws -> PlexServer {
+                              probe: @escaping Probe) async throws -> PlexServer {
         let servers = resources.filter { $0.isServer && $0.accessToken != nil }
             // Owned servers first; Night TV is expected to use the owner's home server.
-            .sorted { $0.owned && !$1.owned }
+            .enumerated()
+            .sorted { ($0.element.owned ? 0 : 1, $0.offset) < ($1.element.owned ? 0 : 1, $1.offset) }
+            .map(\.element)
         for server in servers {
             guard let token = server.accessToken else { continue }
-            for connection in orderedConnections(for: server, lastWorkingURI: lastWorkingURI) {
-                guard let url = URL(string: connection.uri) else { continue }
-                if await probe(url, token) {
-                    return PlexServer(name: server.name, baseURL: url, accessToken: token)
+            let urls = orderedConnections(for: server, lastWorkingURI: lastWorkingURI)
+                .compactMap { URL(string: $0.uri) }
+                .filter(PlexURL.isAllowedServerURL)
+            // Probe concurrently, then take the first success in preference order.
+            let reachable = await withTaskGroup(of: (Int, Bool).self) { group in
+                for (i, url) in urls.enumerated() {
+                    group.addTask { (i, await probe(url, token)) }
                 }
+                var ok = Set<Int>()
+                for await (i, success) in group where success { ok.insert(i) }
+                return ok
+            }
+            if let i = reachable.min() {
+                return PlexServer(name: server.name, baseURL: urls[i], accessToken: token)
             }
         }
         throw PlexError.noServerFound
@@ -132,6 +153,7 @@ public enum ServerLocator {
 
     /// `GET {server}/identity` with a short timeout.
     public static func probe(client: PlexClient, baseURL: URL, token: String) async -> Bool {
+        guard PlexURL.isAllowedServerURL(baseURL) else { return false }
         let request = client.makeRequest(PlexURL.make(baseURL, path: "/identity"), token: token, timeout: 4)
         return (try? await client.send(request)) != nil
     }

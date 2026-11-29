@@ -68,12 +68,17 @@ public struct KeychainTokenStore: TokenStore {
     }
 
     public func setToken(_ token: String?, for kind: TokenKind) {
-        SecItemDelete(query(kind) as CFDictionary)
-        guard let token, let data = token.data(using: .utf8) else { return }
-        var q = query(kind)
-        q[kSecValueData as String] = data
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        SecItemAdd(q as CFDictionary, nil)
+        guard let token, let data = token.data(using: .utf8) else {
+            SecItemDelete(query(kind) as CFDictionary)
+            return
+        }
+        let update = [kSecValueData as String: data]
+        if SecItemUpdate(query(kind) as CFDictionary, update as CFDictionary) == errSecItemNotFound {
+            var q = query(kind)
+            q[kSecValueData as String] = data
+            q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(q as CFDictionary, nil)
+        }
     }
 }
 #endif
