@@ -21,8 +21,8 @@ jobs:
         working-directory: NightTVKit
         run: swift test
 
-  tvos-app:
-    name: tvOS app build + package tests (macOS)
+  apps:
+    name: tvOS + iOS app builds + package tests (macOS)
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -45,10 +45,22 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" xcodebuild.log
+      - name: Build iOS app (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project NightTV.xcodeproj \
+            -scheme NightTV \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild-ios.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" xcodebuild-ios.log
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xcodebuild-log
-          path: xcodebuild.log
+          name: xcodebuild-logs
+          path: xcodebuild*.log
           if-no-files-found: ignore

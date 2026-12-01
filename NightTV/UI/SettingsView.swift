@@ -9,6 +9,24 @@ struct SettingsView: View {
     @State private var savingServer = false
 
     var body: some View {
+#if os(tvOS)
+        list
+            .padding(.horizontal, 80)
+#else
+        NavigationStack {
+            list
+                .navigationTitle("Settings")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { model.returnToPicker() }
+                    }
+                }
+        }
+#endif
+    }
+
+    private var list: some View {
         List {
             Section {
                 LabeledContent("Plex user", value: model.homeUserTitle ?? "Not selected")
@@ -49,9 +67,8 @@ struct SettingsView: View {
                 Text("Sleep shows · \(model.starredKeys.count) starred")
             }
         }
-        .padding(.horizontal, 80)
         .onAppear { serverText = model.serverURLText }
-        .onExitCommand { model.returnToPicker() }
+        .onMenuButton { model.returnToPicker() }
     }
 
     private func saveServer() {
@@ -78,11 +95,11 @@ private struct ShowRow: View {
     let posterURL: URL?
 
     var body: some View {
-        HStack(spacing: 32) {
+        HStack(spacing: Metrics.rowSpacing) {
             PosterView(url: posterURL)
                 .frame(width: 60, height: 90)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
-            Text(show.title).foregroundStyle(Theme.text)
+            Text(show.title).foregroundStyle(Theme.text).lineLimit(2)
             Spacer()
             if let count = show.leafCount {
                 Text("\(count) episodes").foregroundStyle(Theme.muted)

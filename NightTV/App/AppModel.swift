@@ -39,12 +39,21 @@ final class AppModel {
 
     var auth: PlexAuth { PlexAuth(client: client) }
 
+#if os(tvOS)
+    private static let plexPlatform = "tvOS"
+    private static let networkHint = "Check that the Apple TV is online."
+#else
+    private static let plexPlatform = "iOS"
+    private static let networkHint = "Check that this device is on your home Wi-Fi."
+#endif
+
     init(settings: SettingsStore = SettingsStore(), tokens: any TokenStore = KeychainTokenStore()) {
         self.settings = settings
         self.tokens = tokens
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         client = PlexClient(info: PlexClientInfo(clientIdentifier: settings.clientIdentifier,
                                                  version: version,
+                                                 platform: Self.plexPlatform,
                                                  deviceName: UIDevice.current.name))
         starredKeys = settings.starredShowKeys
         dimStep = settings.dimStep
@@ -205,7 +214,8 @@ final class AppModel {
         screen = .picker
     }
 
-    /// The Apple TV went to sleep or the user left the app: come back on the Picker.
+    /// The Apple TV went to sleep, the phone was locked, or the user left the app:
+    /// stop playback and come back on the Picker.
     func didEnterBackground() {
         if case .player = screen { screen = .picker }
     }
@@ -237,7 +247,7 @@ final class AppModel {
             case .invalidResponse, .decoding: return "Plex sent something unexpected."
             }
         }
-        if error is URLError { return "Network problem. Check that the Apple TV is online." }
+        if error is URLError { return "Network problem. \(networkHint)" }
         return error.localizedDescription
     }
 }

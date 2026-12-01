@@ -2,11 +2,12 @@
 import PackageDescription
 
 // Platform-neutral core of Night TV: Plex API client, models, and selection logic.
-// Builds and tests on Linux (`swift test`) and is consumed by the tvOS app in Xcode
+// Builds and tests on Linux (`swift test`) and is consumed by the tvOS and iOS app in Xcode
 // as a local package. No third-party dependencies.
 let package = Package(
     name: "NightTVKit",
     platforms: [
+        .iOS(.v18),
         .tvOS(.v18),
         .macOS(.v15),
     ],
