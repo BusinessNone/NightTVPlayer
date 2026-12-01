@@ -18,7 +18,7 @@ struct StatusView<Actions: View>: View {
     @ViewBuilder var actions: () -> Actions
 
     var body: some View {
-        VStack(spacing: 32) {
+        VStack(spacing: Metrics.itemSpacing) {
             if showsSpinner { ProgressView().tint(Theme.muted) }
             Text(title)
                 .font(.title2)
@@ -27,9 +27,9 @@ struct StatusView<Actions: View>: View {
             if let detail {
                 Text(detail).font(.body).foregroundStyle(Theme.muted)
             }
-            HStack(spacing: 40) { actions() }
+            HStack(spacing: Metrics.sectionSpacing) { actions() }
         }
-        .padding(80)
+        .padding(Metrics.screenPadding)
     }
 }
 

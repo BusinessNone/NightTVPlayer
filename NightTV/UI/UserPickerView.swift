@@ -13,7 +13,7 @@ struct UserPickerView: View {
     @FocusState private var focused: String?
 
     var body: some View {
-        VStack(spacing: 48) {
+        VStack(spacing: Metrics.sectionSpacing) {
             Text("Who is watching at night?")
                 .font(.title2)
                 .foregroundStyle(Theme.text)
@@ -22,6 +22,7 @@ struct UserPickerView: View {
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 1100)
+                .fixedSize(horizontal: false, vertical: true)
 
             if loading || working {
                 ProgressView().tint(Theme.muted)
@@ -38,31 +39,42 @@ struct UserPickerView: View {
             Button("Sign out") { model.signOut() }
                 .padding(.top, 24)
         }
-        .padding(80)
+        .padding(Metrics.screenPadding)
         .task { await loadUsers() }
-        .onExitCommand {
+        .onMenuButton {
             if pinUser != nil { pinUser = nil; pin = ""; error = nil }
         }
     }
 
     private var userList: some View {
-        HStack(spacing: 48) {
+#if os(tvOS)
+        tiles
+#else
+        ScrollView(.horizontal, showsIndicators: false) { tiles }
+#endif
+    }
+
+    private var tiles: some View {
+        HStack(spacing: Metrics.sectionSpacing) {
             ForEach(users) { user in
                 Button {
                     choose(user)
                 } label: {
-                    VStack(spacing: 16) {
+                    VStack(spacing: Metrics.itemSpacing) {
                         Image(systemName: user.title == "Night TV" ? "moon.stars.fill" : "person.crop.circle")
-                            .font(.system(size: 80))
+                            .font(.system(size: Metrics.userIcon))
                             .foregroundStyle(Theme.accent)
-                        Text(user.title).foregroundStyle(Theme.text)
+                        Text(user.title).foregroundStyle(Theme.text).lineLimit(1)
                         if user.isProtected {
                             Image(systemName: "lock.fill").font(.caption).foregroundStyle(Theme.muted)
                         }
                     }
-                    .frame(width: 260, height: 260)
+                    .frame(width: Metrics.userTile, height: Metrics.userTile)
+#if os(iOS)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+#endif
                 }
-                .buttonStyle(.card)
+                .nightCardStyle()
                 .focused($focused, equals: user.uuid)
             }
         }
@@ -70,11 +82,11 @@ struct UserPickerView: View {
     }
 
     private func pinEntry(for user: PlexHomeUser) -> some View {
-        VStack(spacing: 32) {
+        VStack(spacing: Metrics.itemSpacing) {
             Text("PIN for \(user.title)").foregroundStyle(Theme.text)
             SecureField("PIN", text: $pin)
                 .keyboardType(.numberPad)
-                .frame(width: 400)
+                .frame(maxWidth: 400)
                 .onSubmit { submit(user, pin: pin) }
             HStack(spacing: 40) {
                 Button("Continue") { submit(user, pin: pin) }

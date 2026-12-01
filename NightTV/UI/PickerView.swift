@@ -13,7 +13,13 @@ struct PickerView: View {
         case openSettings
     }
 
+#if os(tvOS)
     private let columns = Array(repeating: GridItem(.fixed(300), spacing: 56), count: 5)
+    private let posterWidth: CGFloat? = 300
+#else
+    private let columns = [GridItem(.adaptive(minimum: 100, maximum: 160), spacing: 16)]
+    private let posterWidth: CGFloat? = nil
+#endif
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -29,65 +35,68 @@ struct PickerView: View {
             }
             .focused($focus, equals: .settings)
             .padding(.top, 20)
-            .padding(.trailing, 40)
+            .padding(.trailing, Metrics.screenPadding)
         }
         .defaultFocus($focus, model.starredShows.isEmpty ? .openSettings : .surprise)
     }
 
     private var content: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 56) {
+            VStack(alignment: .leading, spacing: Metrics.sectionSpacing) {
                 Button {
                     model.play(showKey: nil)
                 } label: {
-                    HStack(spacing: 32) {
-                        Image(systemName: "moon.stars.fill").font(.system(size: 72))
+                    HStack(spacing: Metrics.itemSpacing * 2) {
+                        Image(systemName: "moon.stars.fill").font(.system(size: surpriseIcon))
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Surprise me").font(.title2)
                             Text("A random sleep show, all night").font(.callout).foregroundStyle(Theme.muted)
                         }
                     }
                     .foregroundStyle(Theme.text)
-                    .padding(48)
-                    .frame(width: 900, height: 260, alignment: .leading)
-                    .background(Theme.surface)
+                    .padding(surprisePadding)
+                    .frame(width: surpriseSize?.width, height: surpriseSize?.height, alignment: .leading)
+                    .frame(maxWidth: surpriseSize == nil ? .infinity : nil, alignment: .leading)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
                 }
-                .buttonStyle(.card)
+                .nightCardStyle()
                 .focused($focus, equals: .surprise)
 
                 Text("Sleep shows").font(.headline).foregroundStyle(Theme.muted)
 
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 64) {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: Metrics.sectionSpacing) {
                     ForEach(model.starredShows) { show in
-                        VStack(spacing: 16) {
+                        VStack(spacing: Metrics.itemSpacing / 2) {
                             Button {
                                 model.play(showKey: show.ratingKey)
                             } label: {
                                 PosterView(url: posterURL(show))
-                                    .frame(width: 300, height: 450)
+                                    .frame(width: posterWidth)
+                                    .aspectRatio(2 / 3, contentMode: .fit)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
                             }
-                            .buttonStyle(.card)
+                            .nightCardStyle()
                             .focused($focus, equals: .show(show.ratingKey))
                             Text(show.title)
                                 .font(.caption)
                                 .foregroundStyle(Theme.muted)
                                 .lineLimit(1)
-                                .frame(width: 300)
+                                .frame(width: posterWidth)
                         }
                     }
                 }
             }
-            .padding(.horizontal, 80)
-            .padding(.vertical, 60)
+            .padding(.horizontal, Metrics.screenPadding)
+            .padding(.vertical, Metrics.screenPadding * 0.75)
         }
     }
 
     private var emptyState: some View {
-        VStack(spacing: 40) {
+        VStack(spacing: Metrics.sectionSpacing) {
             if model.showsLoading {
                 ProgressView().tint(Theme.muted)
             } else {
-                Image(systemName: "moon.zzz").font(.system(size: 96)).foregroundStyle(Theme.muted)
+                Image(systemName: "moon.zzz").font(.system(size: Metrics.userIcon * 1.2)).foregroundStyle(Theme.muted)
                 Text("Pick your sleep shows").font(.title2).foregroundStyle(Theme.text)
                 if let error = model.showsError {
                     Text(error).foregroundStyle(Theme.muted)
@@ -98,6 +107,16 @@ struct PickerView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+
+#if os(tvOS)
+    private let surpriseIcon: CGFloat = 72
+    private let surprisePadding: CGFloat = 48
+    private let surpriseSize: CGSize? = CGSize(width: 900, height: 260)
+#else
+    private let surpriseIcon: CGFloat = 40
+    private let surprisePadding: CGFloat = 24
+    private let surpriseSize: CGSize? = nil
+#endif
 
     private func posterURL(_ show: PlexShow) -> URL? {
         guard let thumb = show.thumb else { return nil }

@@ -18,7 +18,9 @@ Night TV is a personal tvOS app that plays random unwatched episodes of one comf
 
 - Mixing several shows in one night
 - Sleep timer or stop time (playback runs until the TV or Apple TV is turned off)
-- iPhone companion app, App Store or TestFlight distribution
+- iPhone companion app (remote control or queueing from the phone), App Store or TestFlight distribution
+
+The same app also runs on iPhone and iPad as a standalone player (added after v1; see SETUP.md). On the phone, the screen stays on while playing, and locking the phone stops playback.
 - Playback outside the home network
 - Movies, music, or non-TV libraries
 

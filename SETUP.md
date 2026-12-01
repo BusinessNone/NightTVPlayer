@@ -1,4 +1,4 @@
-# Run Night TV on your Apple TV
+# Run Night TV on your Apple TV (or iPhone)
 
 All the code is in this repo. The Mac only builds it and installs it. Plan on about 10 minutes the first time.
 
@@ -56,6 +56,23 @@ Apps installed with a free Apple ID expire after 7 days. Plug in (or wake) the M
 | Swipe down / up | Darker / brighter (shows the level for 2 s) |
 | Play/Pause | Pause or resume |
 | Menu (Back) | Return to the show picker |
+
+## iPhone and iPad
+
+The same project also builds for iPhone and iPad.
+
+1. On the phone: Settings > Privacy & Security > **Developer Mode** > on (the phone restarts). Connect it to the Mac with a cable the first time and tap **Trust**.
+2. In Xcode, choose your **iPhone** as the destination and press **Run**. Signing uses the same Personal Team as above, and the install also expires after 7 days.
+3. The first time it connects to Plex, allow **Local Network** access when asked.
+4. Sign in the same way. On the phone you can tap **Open plex.tv/link** or **Copy code**.
+
+| Touch | Action |
+| --- | --- |
+| Drag down / up | Darker / brighter (shows the level for 2 s) |
+| Tap | Shows dim back and play/pause buttons for 4 s |
+| Lock the phone or leave the app | Playback stops; the app reopens on the show picker |
+
+The screen stays on while a show is playing. Sound plays even with the silent switch on.
 
 ## If something goes wrong
 
