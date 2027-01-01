@@ -41,7 +41,7 @@ struct SettingsTests {
     @Test func optionalStringsClearOnNilOrEmpty() {
         let store = makeStore()
         store.serverURLOverride = SettingsStore.defaultServerURL
-        #expect(store.serverURLOverride == "http://192.168.10.11:32400")
+        #expect(store.serverURLOverride == SettingsStore.defaultServerURL)
         store.serverURLOverride = ""
         #expect(store.serverURLOverride == nil)
         store.homeUserTitle = "Night TV"

@@ -16,7 +16,12 @@ public final class SettingsStore {
     /// Dim overlay: 0 to 80% in 10% steps, default 40% (FR-20).
     public static let maxDimStep = 8
     public static let defaultDimStep = 4
-    public static let defaultServerURL = "http://192.168.10.11:32400"
+    public static let defaultServerURL = "http://192.168.10.10:32400"
+
+    /// The home server to use ("Gallifrey"), by Plex machine identifier. The account also has
+    /// other servers; starred show keys are only meaningful on this one.
+    public static let preferredServerID = "930d7821a09e17a7f99b5e0a9f6b70e5cbefc131"
+    public static let preferredServerName = "Gallifrey"
 
     private let defaults: UserDefaults
 

@@ -112,6 +112,27 @@ struct PlexAuthTests {
         #expect(probe.url?.path == "/identity")
         #expect(probe.value(forHTTPHeaderField: "X-Plex-Token") == "SERVER-ACCESS-TOKEN-nighttv")
     }
+
+    @Test func findServerUsesOnlyTheRequestedServer() async throws {
+        func server(_ id: String) -> String {
+            """
+            {"name":"\(id)","product":"Plex Media Server","clientIdentifier":"\(id)","provides":"server",
+             "owned":true,"accessToken":"TOKEN-\(id)","connections":[{"protocol":"https","address":"\(id)",
+             "port":32400,"uri":"https://\(id).plex.direct:32400","local":true,"relay":false,"IPv6":false}]}
+            """
+        }
+        let json = Data("[\(server("other")),\(server("wanted"))]".utf8)
+        let transport = MockTransport { request in
+            (200, request.url?.path == "/api/v2/resources" ? json : Data())
+        }
+        let auth = PlexAuth(client: PlexClient(info: testInfo, transport: transport))
+        let found = try await auth.findServer(userToken: "USER", lastWorkingURI: nil, serverID: "wanted")
+        #expect(found.name == "wanted")
+        #expect(found.accessToken == "TOKEN-wanted")
+        await #expect(throws: PlexError.noServerFound) {
+            try await auth.findServer(userToken: "USER", lastWorkingURI: nil, serverID: "missing")
+        }
+    }
 }
 
 @Suite("ServerLocator")
