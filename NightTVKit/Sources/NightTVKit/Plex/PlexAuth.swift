@@ -97,9 +97,11 @@ public struct PlexAuth: Sendable {
 
     /// Finds a reachable server for the Night TV user. A manual `overrideURL` (FR-6) is tried
     /// first with the server's access token; otherwise `lastWorkingURI`, then each server's
-    /// connections in `ServerLocator` order.
-    public func findServer(userToken: String, lastWorkingURI: String?, overrideURL: URL? = nil) async throws -> PlexServer {
+    /// connections in `ServerLocator` order. With a `serverID`, only that server is considered.
+    public func findServer(userToken: String, lastWorkingURI: String?, overrideURL: URL? = nil,
+                           serverID: String? = nil) async throws -> PlexServer {
         let all = try await resources(userToken: userToken)
+            .filter { serverID == nil || $0.clientIdentifier == serverID }
         let client = self.client
         let probe: ServerLocator.Probe = { url, token in
             await ServerLocator.probe(client: client, baseURL: url, token: token)

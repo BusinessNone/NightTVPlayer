@@ -58,7 +58,7 @@ Two people use it, at bedtime, with a Siri Remote, half asleep. Every flow must 
 **Server**
 
 - FR-5: Discover servers from plex.tv resources. Prefer the local (LAN) connection, then any other reachable connection. Remember the last working URI.
-- FR-6: Settings allows a manual server URL override (default expected: http://192.168.10.11:32400).
+- FR-6: Settings allows a manual server URL override (default expected: http://192.168.10.10:32400). The app only uses the server Gallifrey, matched by its Plex machine identifier.
 
 **Curation**
 

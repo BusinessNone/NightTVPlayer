@@ -121,7 +121,8 @@ final class AppModel {
             do {
                 let server = try await auth.findServer(userToken: userToken,
                                                        lastWorkingURI: settings.lastWorkingServerURI,
-                                                       overrideURL: override)
+                                                       overrideURL: override,
+                                                       serverID: SettingsStore.preferredServerID)
                 settings.lastWorkingServerURI = server.baseURL.absoluteString
                 library = PlexLibrary(client: client, server: server)
                 phase = .ready
@@ -238,7 +239,7 @@ final class AppModel {
         if let plex = error as? PlexError {
             switch plex {
             case .unauthorized: return "Plex didn't accept the sign-in."
-            case .noServerFound: return "Can't reach your Plex server."
+            case .noServerFound: return "Can't reach \(SettingsStore.preferredServerName), or this user doesn't have access to it."
             case .wrongPIN: return "That PIN didn't work."
             case .userSwitchRequiresPIN: return "This user needs a PIN."
             case .pinTimedOut: return "The code expired."

@@ -78,7 +78,7 @@ The screen stays on while a show is playing. Sound plays even with the silent sw
 
 | Symptom | Fix |
 | --- | --- |
-| "Can't reach your Plex server" | In Settings, set the server URL to `http://192.168.10.11:32400` and press Select |
+| "Can't reach Gallifrey" | Check that Gallifrey is running and shared with the Night TV user. Leave the server URL in Settings blank, or set it to `http://192.168.10.10:32400` |
 | No Night TV user listed | Create it in Plex (Settings > Plex Home > Add managed user), then choose Switch user |
 | Intros not skipped | Turn on marker generation in Plex and let it finish analyzing |
 | Plex dashboard shows "Transcode (video)" | Note the file's codec and tell Claude, so the client profile can be tuned |
